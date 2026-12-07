@@ -1048,6 +1048,18 @@
   margin-bottom: var(--space-6);
 }
 
+.q-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.q-header-actions .btn {
+  gap: 6px;
+  white-space: nowrap;
+}
+
 .q-label {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
@@ -1308,6 +1320,106 @@
   display: flex;
   gap: var(--space-3);
   flex-wrap: wrap;
+}
+
+.code-stdin {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.editor-stdin-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+}
+
+.code-stdin-input {
+  width: 100%;
+  min-height: 56px;
+  resize: vertical;
+  padding: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #e6edf7;
+  background: var(--color-navy-900);
+  border: 1px solid var(--color-navy-700);
+  border-radius: var(--radius-md);
+  tab-size: 4;
+  transition: border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.code-stdin-input::placeholder {
+  color: #64789b;
+}
+
+.code-stdin-input:focus {
+  border-color: var(--color-indigo-400);
+  box-shadow: 0 0 0 4px rgba(91, 101, 232, 0.22);
+  outline: none;
+}
+
+.code-console {
+  margin-top: var(--space-5);
+  border: 1px solid var(--color-navy-700);
+  border-radius: var(--radius-md);
+  background: var(--color-navy-900);
+  overflow: hidden;
+}
+
+.code-console-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--color-navy-700);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8fa3c1;
+}
+
+.code-console-status {
+  color: #8fa3c1;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.code-console-hint {
+  margin: 0;
+  padding: var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #8fa3c1;
+}
+
+.code-console-out,
+.code-console-error {
+  margin: 0;
+  padding: var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+.code-console-out {
+  color: #e6edf7;
+}
+
+.code-console-error {
+  color: #ff9d9d;
+  background: rgba(220, 60, 60, 0.08);
+  border-top: 1px solid rgba(220, 60, 60, 0.2);
 }
 
 /* =====================================================

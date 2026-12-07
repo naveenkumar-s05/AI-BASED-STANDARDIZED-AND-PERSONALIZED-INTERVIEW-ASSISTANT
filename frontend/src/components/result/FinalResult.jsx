@@ -21,10 +21,13 @@ function verdictFor(score) {
 
 function FinalResult({ finalResult }) {
   const sectionCards = [
-    { key: "conceptual", label: "Conceptual", score: finalResult.conceptual, count: finalResult.conceptualCount, icon: "message" },
-    { key: "resume", label: "Resume", score: finalResult.resume, count: finalResult.resumeCount, icon: "briefcase" },
-    { key: "coding", label: "Coding", score: finalResult.coding, count: finalResult.codingCount, icon: "code" },
+    { key: "conceptual", label: "Conceptual", score: finalResult.conceptual, count: finalResult.conceptualCount, icon: "message", weight: "30%" },
+    { key: "resume", label: "Resume", score: finalResult.resume, count: finalResult.resumeCount, icon: "briefcase", weight: "30%" },
+    { key: "coding", label: "Coding", score: finalResult.coding, count: finalResult.codingCount, icon: "code", weight: "40%" },
   ];
+
+  const skipped = (score) =>
+    score === null || score === undefined || Number.isNaN(Number(score));
 
   return (
     <div className="container container--lg">
@@ -36,7 +39,7 @@ function FinalResult({ finalResult }) {
 
           <div className="score-ring">
             <strong>{formatScore(finalResult.overall)}</strong>
-            <span>overall score</span>
+            <span>weighted overall (3 / 3 / 4)</span>
           </div>
 
           <span className="result-verdict">
@@ -54,8 +57,12 @@ function FinalResult({ finalResult }) {
               <Icon name={card.icon} size={14} style={{ display: "inline", verticalAlign: "-2px", marginRight: "4px" }} />
               {card.label}
             </span>
-            <strong>{formatScore(card.score)}</strong>
-            <small>{card.count ?? 0} questions answered</small>
+            <strong>
+              {skipped(card.score) ? "Skipped" : formatScore(card.score)}
+            </strong>
+            <small>
+              {card.weight} weight &middot; {card.count ?? 0} questions answered
+            </small>
           </div>
         ))}
       </div>

@@ -51,6 +51,47 @@ class ResumeChunker:
             "LANGUAGES": "LANGUAGES"
         }
 
+        # Flexible keyword fallback for heading variants that are
+        # not in the exact alias list above (e.g. "Work Experience",
+        # "Skills & Interests", "Technical Proficiency").
+        # Order matters: more specific entries first.
+        self.section_keywords = [
+
+            ("CO CURRICULAR", "CO-CURRICULAR"),
+            ("CO-CURRICULAR", "CO-CURRICULAR"),
+
+            ("EXTRACURRICULAR", "EXTRACURRICULAR"),
+
+            ("OBJECTIVE", "CAREER OBJECTIVE"),
+
+            ("SUMMARY", "SUMMARY"),
+            ("PROFILE", "SUMMARY"),
+
+            ("CERTIF", "CERTIFICATIONS"),
+
+            ("ACHIEVEMENT", "ACHIEVEMENTS"),
+            ("AWARD", "ACHIEVEMENTS"),
+
+            ("INTERNSHIP", "INTERNSHIPS"),
+
+            ("EDUCATION", "EDUCATION"),
+            ("QUALIFICATION", "EDUCATION"),
+
+            ("PROJECT", "PROJECTS"),
+
+            ("EXPERIENCE", "EXPERIENCE"),
+            ("EMPLOYMENT", "EXPERIENCE"),
+            ("WORK HISTORY", "EXPERIENCE"),
+
+            ("SKILL", "SKILLS"),
+            ("TECHNOLOG", "SKILLS"),
+            ("COMPETENC", "SKILLS"),
+            ("EXPERTISE", "SKILLS"),
+            ("PROFICIENC", "SKILLS"),
+
+            ("LANGUAGE", "LANGUAGES")
+        ]
+
     # =========================================================
     # NORMALIZE
     # =========================================================
@@ -75,21 +116,78 @@ class ResumeChunker:
 
         normalized = self.normalize(text)
 
-        normalized = re.sub(
+        cleaned = re.sub(
             r"[^A-Za-z\s\-&]",
             "",
             normalized
         )
 
-        normalized = re.sub(
+        cleaned = re.sub(
             r"\s+",
             " ",
-            normalized
+            cleaned
         ).strip().upper()
 
-        return self.section_aliases.get(
-            normalized
+        # 1. Exact alias match
+        exact = self.section_aliases.get(
+            cleaned
         )
+
+        if exact:
+            return exact
+
+        # 2. Flexible keyword match for short, heading-like lines
+        if not self._is_heading_like(normalized):
+            return None
+
+        for keyword, section in self.section_keywords:
+
+            if keyword in cleaned:
+                return section
+
+        return None
+
+    # =========================================================
+    # HEADING HEURISTIC
+    # =========================================================
+
+    def _is_heading_like(self, text):
+        """
+        Decide whether a line is short and title-like enough to be
+        treated as a section heading during keyword matching.
+
+        Guards against content lines such as
+        "Languages: Python, Java, C++" being mistaken for a section.
+        """
+
+        stripped = text.strip()
+
+        if not stripped:
+            return False
+
+        # Headings are short
+        if len(stripped) > 45:
+            return False
+
+        # Headings don't contain digits
+        if any(char.isdigit() for char in stripped):
+            return False
+
+        # Headings don't contain internal punctuation such as
+        # commas or a colon followed by content.
+        if "," in stripped:
+            return False
+
+        if ":" in stripped.rstrip(":"):
+            return False
+
+        # A heading is at most a few words
+        word_count = len(stripped.split())
+
+        if word_count > 5:
+            return False
+
+        return True
 
     # =========================================================
     # ENTITY HEADING DETECTION
@@ -287,5 +385,45 @@ class ResumeChunker:
         elif current_section is not None:
 
             save_section()
+
+        # -----------------------------------------------------
+        # Fallback: never return zero chunks
+        # -----------------------------------------------------
+        # If the resume had no recognizable section headings,
+        # group the raw content so the interview can still run.
+
+        if not chunks:
+
+            buffer = []
+            buffer_size = 0
+
+            for item in extracted_items:
+
+                text = item["text"].strip()
+
+                if not text:
+                    continue
+
+                buffer.append(text)
+                buffer_size += len(text)
+
+                if buffer_size >= 1200:
+
+                    chunks.append({
+                        "section": "RESUME",
+                        "subsection": None,
+                        "text": "\n".join(buffer)
+                    })
+
+                    buffer = []
+                    buffer_size = 0
+
+            if buffer:
+
+                chunks.append({
+                    "section": "RESUME",
+                    "subsection": None,
+                    "text": "\n".join(buffer)
+                })
 
         return chunks

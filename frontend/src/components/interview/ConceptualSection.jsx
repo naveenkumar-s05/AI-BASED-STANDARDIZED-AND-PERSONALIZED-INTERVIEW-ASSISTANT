@@ -22,6 +22,7 @@ function ConceptualSection({
   error,
   handleConceptualSubmit,
   handleConceptualNext,
+  onSkip,
 }) {
   const question = conceptualQuestions[conceptualIndex];
 
@@ -57,7 +58,13 @@ function ConceptualSection({
               <span> / {total}</span>
             </h1>
           </div>
-          <Badge tone="navy">{question.difficulty}</Badge>
+          <div className="q-header-actions">
+            <Badge tone="navy">{question.difficulty}</Badge>
+            <Button variant="ghost" onClick={onSkip} disabled={loading}>
+              Skip round
+              <Icon name="arrowRight" size={15} />
+            </Button>
+          </div>
         </div>
 
         {/* PROGRESS */}

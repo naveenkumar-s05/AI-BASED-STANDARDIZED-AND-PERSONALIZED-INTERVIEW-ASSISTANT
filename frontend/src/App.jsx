@@ -506,32 +506,43 @@ function App() {
         }
       }
 
-      // Averages across section scores
+      // Averages across section scores (null = skipped round)
       const conceptualAverage = calculateAverage(conceptualScores);
       const codingAverage = calculateAverage(codingScores);
       const resumeAverage = backendResumeResult
         ? Number(backendResumeResult.overall_score)
         : calculateAverage(resumeScores);
 
-      const scores = [
-        conceptualAverage,
-        resumeAverage,
-        codingAverage,
-      ].filter((score) => score !== null && !Number.isNaN(score));
+      const asScore = (value) =>
+        value === null ||
+        value === undefined ||
+        Number.isNaN(Number(value))
+          ? 0
+          : Number(value);
 
-      let overall = 0;
+      // Weighted overall: conceptual 3 + resume 3 + coding 4 (out of 10).
+      // Skipped rounds contribute 0.
+      const WEIGHTS = { conceptual: 3, resume: 3, coding: 4 };
+      const TOTAL_WEIGHT =
+        WEIGHTS.conceptual + WEIGHTS.resume + WEIGHTS.coding;
 
-      if (scores.length > 0) {
-        overall = scores.reduce((sum, score) => sum + score, 0) / scores.length;
-        overall = Math.round(overall * 100) / 100;
-      }
+      const weightedTotal =
+        asScore(conceptualAverage) * WEIGHTS.conceptual +
+        asScore(resumeAverage) * WEIGHTS.resume +
+        asScore(codingAverage) * WEIGHTS.coding;
+
+      const overall =
+        Math.round((weightedTotal / TOTAL_WEIGHT) * 100) / 100;
 
       const technicalKnowledge = conceptualAverage;
       const problemSolving = codingAverage;
       const logicalThinking =
-        conceptualAverage !== null && codingAverage !== null
-          ? Math.round((((conceptualAverage + codingAverage) / 2) * 100)) / 100
-          : null;
+        conceptualAverage === null && codingAverage === null
+          ? null
+          : Math.round(
+              ((asScore(conceptualAverage) + asScore(codingAverage)) / 2) *
+                100
+            ) / 100;
       const programming = codingAverage;
       const communication = resumeAverage;
 
@@ -608,6 +619,65 @@ function App() {
   };
 
   // =====================================================
+  // SKIP ROUND
+  // =====================================================
+
+  const handleSkipRound = (round) => {
+    const prompts = {
+      conceptual:
+        "skip the rest of the Conceptual round and go to the Resume round?",
+      resume:
+        "skip the rest of the Resume round and go to the Coding round?",
+      coding:
+        "skip the rest of the Coding round and see your results?",
+    };
+
+    if (!window.confirm(`Are you sure you want to ${prompts[round]}`)) {
+      return;
+    }
+
+    window.speechSynthesis?.cancel();
+    clearError();
+    setAnswer("");
+
+    if (round === "conceptual") {
+      setConceptualSubmitted(false);
+      setConceptualEvaluation(null);
+
+      if (resumeQuestion) {
+        if (resumeQuestion.question) {
+          speakQuestion(resumeQuestion.question);
+        }
+        setStage("resumeInterview");
+      } else {
+        setStage("coding");
+        setCodingIndex(0);
+        setCode("");
+        setCodingEvaluation(null);
+        setCodingSubmitted(false);
+      }
+
+      return;
+    }
+
+    if (round === "resume") {
+      setResumeCompleted(true);
+      setResumeSubmitted(false);
+      setResumeEvaluation(null);
+      setStage("coding");
+      setCodingIndex(0);
+      setCode("");
+      setCodingEvaluation(null);
+      setCodingSubmitted(false);
+      return;
+    }
+
+    if (round === "coding") {
+      finishInterview();
+    }
+  };
+
+  // =====================================================
   // RENDER: PRE-INTERVIEW SCREENS
   // =====================================================
 
@@ -676,6 +746,7 @@ function App() {
             error={error}
             handleConceptualSubmit={handleConceptualSubmit}
             handleConceptualNext={handleConceptualNext}
+            onSkip={() => handleSkipRound("conceptual")}
           />
         );
 
@@ -692,6 +763,7 @@ function App() {
             error={error}
             handleResumeSubmit={handleResumeSubmit}
             handleResumeNext={handleResumeNext}
+            onSkip={() => handleSkipRound("resume")}
           />
         );
 
@@ -708,6 +780,7 @@ function App() {
             error={error}
             handleCodingSubmit={handleCodingSubmit}
             handleCodingNext={handleCodingNext}
+            onSkip={() => handleSkipRound("coding")}
           />
         );
 

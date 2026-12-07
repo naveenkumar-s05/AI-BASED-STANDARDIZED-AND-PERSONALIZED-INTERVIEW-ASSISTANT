@@ -76,8 +76,18 @@ export async function startResumeInterview(
   );
 
   if (!response.ok) {
+    let detail = "";
+    try {
+      const text = await response.text();
+      try {
+        const parsed = JSON.parse(text);
+        detail = parsed.detail || text;
+      } catch {
+        detail = text;
+      }
+    } catch {}
     throw new Error(
-      "Failed to start resume interview"
+      `Failed to start resume interview${detail ? `: ${detail}` : ""}`
     );
   }
 
@@ -154,6 +164,43 @@ export async function evaluateCodingAnswer(
       await response.text();
 
     throw new Error(errorText);
+  }
+
+  return response.json();
+}
+
+
+export async function runCode(code, stdin = "") {
+  const response = await fetch(
+    `${API_BASE_URL}/coding/run`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        code,
+        stdin,
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const text = await response.text();
+      try {
+        const parsed = JSON.parse(text);
+        detail = parsed.detail || text;
+      } catch {
+        detail = text;
+      }
+    } catch {}
+    throw new Error(
+      `Failed to run code${detail ? `: ${detail}` : ""}`
+    );
   }
 
   return response.json();

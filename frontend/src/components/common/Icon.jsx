@@ -166,6 +166,9 @@ const PATHS = {
       <path d="M16 7c1.5 1.1 2 3.4 2 5s-.5 3.9-2 5" />
     </>
   ),
+  play: (
+    <path d="M7 4.5v15a.5.5 0 0 0 .77.42l12-7.5a.5.5 0 0 0 0-.84l-12-7.5A.5.5 0 0 0 7 4.5z" />
+  ),
 };
 
 function Icon({ name, size = 20, strokeWidth = 2, className = "", ...rest }) {

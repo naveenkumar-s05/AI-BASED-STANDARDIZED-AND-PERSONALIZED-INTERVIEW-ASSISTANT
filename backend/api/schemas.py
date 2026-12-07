@@ -33,6 +33,12 @@ class CodingAnswerRequest(BaseModel):
 
     difficulty: str = "Medium"
 
+class CodingRunRequest(BaseModel):
+
+    code: str
+
+    stdin: str = ""
+
 class ResumeAnswerRequest(BaseModel):
 
     session_id: str

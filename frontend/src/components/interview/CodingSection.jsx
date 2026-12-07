@@ -1,8 +1,11 @@
+import { useEffect, useState } from "react";
+
 import ErrorMessage from "../common/ErrorMessage";
 import Badge from "../common/Badge";
 import Button from "../common/Button";
 import Icon from "../common/Icon";
 import ProgressBar from "../common/ProgressBar";
+import { runCode } from "../../services/api";
 
 function statusTone(status = "") {
   if (status === "Correct") return "success";
@@ -21,8 +24,40 @@ function CodingSection({
   error,
   handleCodingSubmit,
   handleCodingNext,
+  onSkip,
 }) {
   const question = codingQuestions[codingIndex];
+
+  const [stdin, setStdin] = useState("");
+  const [runOutput, setRunOutput] = useState(null);
+  const [running, setRunning] = useState(false);
+  const [runError, setRunError] = useState("");
+
+  useEffect(() => {
+    setStdin(question?.sample_input || "");
+    setRunOutput(null);
+    setRunError("");
+  }, [codingIndex, question?.sample_input]);
+
+  const handleRun = async () => {
+    if (!code.trim()) {
+      setRunError("Write some code first.");
+      return;
+    }
+
+    setRunning(true);
+    setRunError("");
+    setRunOutput(null);
+
+    try {
+      const data = await runCode(code, stdin);
+      setRunOutput(data);
+    } catch (err) {
+      setRunError(err.message || "Failed to run code.");
+    } finally {
+      setRunning(false);
+    }
+  };
 
   if (!question) {
     return (
@@ -54,7 +89,13 @@ function CodingSection({
               <span> / {total}</span>
             </h1>
           </div>
-          <Badge tone="navy">{question.difficulty}</Badge>
+          <div className="q-header-actions">
+            <Badge tone="navy">{question.difficulty}</Badge>
+            <Button variant="ghost" onClick={onSkip} disabled={loading}>
+              Skip round
+              <Icon name="arrowRight" size={15} />
+            </Button>
+          </div>
         </div>
 
         {/* PROGRESS */}
@@ -129,11 +170,42 @@ def solution():
               spellCheck="false"
             />
 
-            {!codingSubmitted && (
-              <div className="code-actions">
+            <div className="code-stdin">
+              <label
+                className="editor-stdin-label"
+                htmlFor={`stdin-${codingIndex}`}
+              >
+                Standard input (optional)
+              </label>
+              <textarea
+                id={`stdin-${codingIndex}`}
+                className="code-stdin-input"
+                value={stdin}
+                onChange={(event) => setStdin(event.target.value)}
+                placeholder="Input your program reads from stdin…"
+                spellCheck="false"
+              />
+            </div>
+
+            <div className="code-actions">
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={handleRun}
+                disabled={running || loading || !code.trim()}
+                loading={running}
+              >
+                {!running && (
+                  <>
+                    <Icon name="play" size={18} />
+                    Run Code
+                  </>
+                )}
+              </Button>
+
+              {!codingSubmitted && (
                 <Button
                   variant="primary"
-                  full
                   size="lg"
                   onClick={handleCodingSubmit}
                   disabled={loading || !code.trim()}
@@ -142,10 +214,59 @@ def solution():
                   {!loading && <>Submit Code</>}
                   {!loading && <Icon name="arrowRight" size={18} />}
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
+
+        {/* RUN OUTPUT */}
+        {(running || runOutput || runError) && (
+          <div className="code-console">
+            <div className="code-console-head">
+              <span>Output</span>
+              {runOutput?.status && (
+                <span className="code-console-status">
+                  {runOutput.status}
+                  {runOutput.time ? ` \u00b7 ${runOutput.time}s` : ""}
+                </span>
+              )}
+            </div>
+
+            {running && (
+              <p className="code-console-hint">Running…</p>
+            )}
+
+            {runError && (
+              <pre className="code-console-error">{runError}</pre>
+            )}
+
+            {runOutput && (
+              <>
+                {runOutput.compile_output && (
+                  <pre className="code-console-error">
+                    {runOutput.compile_output}
+                  </pre>
+                )}
+
+                {runOutput.message && (
+                  <pre className="code-console-error">
+                    {runOutput.message}
+                  </pre>
+                )}
+
+                <pre className="code-console-out">
+                  {runOutput.stdout || "(no output)"}
+                </pre>
+
+                {runOutput.stderr && (
+                  <pre className="code-console-error">
+                    {runOutput.stderr}
+                  </pre>
+                )}
+              </>
+            )}
+          </div>
+        )}
 
         {/* ERROR */}
         {error && (

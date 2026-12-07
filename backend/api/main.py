@@ -1,6 +1,9 @@
 from pathlib import Path
+import json
 import os
 import tempfile
+import urllib.error
+import urllib.request
 import uuid
 
 from dotenv import load_dotenv
@@ -56,6 +59,7 @@ from config.blueprint import BLUEPRINTS
 from api.schemas import (
     AnswerRequest,
     CodingAnswerRequest,
+    CodingRunRequest,
     ResumeAnswerRequest,InterviewResultRequest
 )
 
@@ -415,6 +419,96 @@ def evaluate_coding_answer(
 
         "evaluation": evaluation
 
+    }
+
+
+# =====================================================
+# CODE EXECUTION (Judge0 CE - public instance)
+# =====================================================
+
+JUDGE0_SUBMIT_URL = (
+    "https://ce.judge0.com/submissions"
+    "?base64_encoded=false&wait=true"
+)
+
+JUDGE0_PYTHON_LANGUAGE_ID = 71
+
+
+@app.post("/coding/run")
+def run_coding_code(
+    request: CodingRunRequest
+):
+
+    code = request.code
+
+    if not code or not code.strip():
+
+        raise HTTPException(
+            status_code=400,
+            detail="No code to run."
+        )
+
+    payload = {
+        "source_code": code,
+        "language_id": JUDGE0_PYTHON_LANGUAGE_ID,
+        "stdin": request.stdin or ""
+    }
+
+    http_request = urllib.request.Request(
+        JUDGE0_SUBMIT_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "rag-interview-assistant"
+        },
+        method="POST"
+    )
+
+    try:
+
+        with urllib.request.urlopen(
+            http_request,
+            timeout=25
+        ) as response:
+
+            result = json.loads(
+                response.read().decode("utf-8")
+            )
+
+    except urllib.error.HTTPError as error:
+
+        detail = error.read().decode(
+            "utf-8",
+            errors="ignore"
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "Code execution failed: "
+                f"{detail[:300]}"
+            )
+        )
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=502,
+            detail=f"Code execution failed: {error}"
+        )
+
+    status = result.get("status") or {}
+
+    return {
+        "success": True,
+        "stdout": result.get("stdout") or "",
+        "stderr": result.get("stderr") or "",
+        "compile_output": result.get("compile_output") or "",
+        "message": result.get("message") or "",
+        "status": status.get("description") or "Unknown",
+        "status_id": status.get("id"),
+        "time": result.get("time"),
+        "memory": result.get("memory")
     }
 
 

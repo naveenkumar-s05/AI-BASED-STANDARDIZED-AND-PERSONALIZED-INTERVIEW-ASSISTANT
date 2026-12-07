@@ -324,38 +324,41 @@ def update_candidate_result(
 
 
     # -------------------------------------------------
-    # Make prediction only when all five skill scores
-    # are available
+    # Make prediction as long as at least one skill
+    # score is available. Skipped sections count as 0.
     # -------------------------------------------------
 
-    if (
-        payload.technical_knowledge is not None
-        and
-        payload.problem_solving is not None
-        and
-        payload.logical_thinking is not None
-        and
-        payload.programming is not None
-        and
-        payload.communication is not None
-    ):
+    skill_scores = [
+        payload.technical_knowledge,
+        payload.problem_solving,
+        payload.logical_thinking,
+        payload.programming,
+        payload.communication
+    ]
+
+    has_any_skill = any(
+        score is not None
+        for score in skill_scores
+    )
+
+    if has_any_skill:
 
         prediction = predict_job_readiness(
 
             technical_knowledge=
-                payload.technical_knowledge,
+                payload.technical_knowledge or 0.0,
 
             problem_solving=
-                payload.problem_solving,
+                payload.problem_solving or 0.0,
 
             logical_thinking=
-                payload.logical_thinking,
+                payload.logical_thinking or 0.0,
 
             programming_coding=
-                payload.programming,
+                payload.programming or 0.0,
 
             communication=
-                payload.communication
+                payload.communication or 0.0
         )
 
 

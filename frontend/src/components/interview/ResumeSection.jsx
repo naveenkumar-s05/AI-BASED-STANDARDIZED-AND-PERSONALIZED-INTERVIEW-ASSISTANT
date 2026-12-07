@@ -22,6 +22,7 @@ function ResumeSection({
   error,
   handleResumeSubmit,
   handleResumeNext,
+  onSkip,
 }) {
   if (!resumeQuestion) {
     return (
@@ -53,9 +54,15 @@ function ResumeSection({
               <span> / 10</span>
             </h1>
           </div>
-          <Badge tone={isFollowUp ? "warning" : "navy"}>
-            {resumeQuestion.difficulty}
-          </Badge>
+          <div className="q-header-actions">
+            <Badge tone={isFollowUp ? "warning" : "navy"}>
+              {resumeQuestion.difficulty}
+            </Badge>
+            <Button variant="ghost" onClick={onSkip} disabled={loading}>
+              Skip round
+              <Icon name="arrowRight" size={15} />
+            </Button>
+          </div>
         </div>
 
         {/* PROGRESS */}

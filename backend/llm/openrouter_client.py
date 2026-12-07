@@ -25,7 +25,12 @@ class OpenRouterClient:
 
         self.model = model
 
-    def generate(self, prompt):
+    def generate(self, prompt, max_tokens=None):
+
+        if max_tokens is None:
+            max_tokens = int(
+                os.getenv("OPENROUTER_MAX_TOKENS", "1024")
+            )
 
         response = self.client.chat.completions.create(
             model=self.model,
@@ -34,7 +39,8 @@ class OpenRouterClient:
                     "role": "user",
                     "content": prompt
                 }
-            ]
+            ],
+            max_tokens=max_tokens
         )
 
         return response.choices[0].message.content.strip()
